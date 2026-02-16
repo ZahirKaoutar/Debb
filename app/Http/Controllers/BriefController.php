@@ -11,7 +11,8 @@ class BriefController extends Controller
      */
     public function index()
     {
-        //
+        $briefs=Brief::all();
+        return view('formateur.Brief.affichage',compact('briefs'));
     }
 
     /**
@@ -19,25 +20,47 @@ class BriefController extends Controller
      */
     public function create()
     {
-        //
+        return view('formateur.Brief.create');
     }
 
     /**
      * Store a newly created resource in storage.
      */
     public function store(Request $request)
-    {
+{
+    // Créer le brief
+    $brief = Brief::create([
+        'title' => $request->title,
+        'description' => $request->description,
+        'duration' => $request->duration,
+        'type' => $request->type, // individuel / collectif
+        'sprint_id' => $request->sprint_id,
+        'teacher_id' => auth()->id(),
+    ]);
 
+    // Récupérer la classe choisie par le teacher
+    $classe = Classe::find($request->classe_id);
 
-
+    // Associer tous les apprenants de la classe au brief
+    if ($classe) {
+        $apprenants_ids = $classe->apprenants->pluck('id')->toArray();
+        $brief->apprenants()->sync($apprenants_ids);
     }
+
+    return redirect()->back()->with('success','Brief créé et assigné à tous les apprenants de la classe !');
+}
+
 
     /**
      * Display the specified resource.
      */
     public function show(string $id)
     {
-        //
+        $lettre= $request->input('lettre');
+        $BriefSearch=Brief::when($lettre,function($lettre,$query){
+            $query->where($letter,'LIKE',$letter,'%')->get();
+        });
+        return view('formateur.Brief.show', compact('briefs', 'letter'));
     }
 
     /**
@@ -45,7 +68,7 @@ class BriefController extends Controller
      */
     public function edit(string $id)
     {
-        //
+        
     }
 
     /**
