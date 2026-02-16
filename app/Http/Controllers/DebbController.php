@@ -11,7 +11,11 @@ class DebbController extends Controller
      */
     public function index()
     {
-        //
+        $evaluations = Evaluation::with('competences')
+                ->where('apprenant_id', $apprenant->id)
+                ->orderBy('created_at', 'desc')
+                ->get();
+            return view ('formateur.Debb.affiche',compact('evaluations'));
     }
 
     /**
@@ -49,7 +53,7 @@ class DebbController extends Controller
      */
     public function show(string $id)
     {
-        
+
     }
 
     /**
