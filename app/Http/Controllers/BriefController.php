@@ -68,22 +68,55 @@ class BriefController extends Controller
      */
     public function edit(string $id)
     {
-        
+        $brief=Brief::find($id);
+        return view("formateur.Brief.edit",compact('brief'));
+
     }
 
     /**
      * Update the specified resource in storage.
      */
     public function update(Request $request, string $id)
-    {
-        //
+{
+    $brief = Brief::findOrFail($id);
+
+    // mettre à jour les infos du brief
+    $brief->update([
+        'title' => $request->title,
+        'description' => $request->description,
+        'duration' => $request->duration,
+        'type' => $request->type,
+        'sprint_id' => $request->sprint_id,
+    ]);
+
+    // récupérer la classe sélectionnée
+    $classe = Classe::find($request->classe_id);
+
+    // resynchroniser les apprenants de la classe
+    if ($classe) {
+        $apprenants_ids = $classe->apprenants->pluck('id')->toArray();
+        $brief->apprenants()->sync($apprenants_ids);
     }
+
+    return redirect()->route('briefs.index')
+                     ->with('success','Brief mis à jour avec succès');
+}
+
 
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(string $id)
-    {
-        //
-    }
+   public function destroy(string $id)
+{
+    $brief = Brief::findOrFail($id);
+
+
+
+    // supprimer le brief
+    $brief->delete();
+
+    return redirect()->route('briefs.index')
+                     ->with('success','Brief supprimé avec succès');
+}
+
 }
