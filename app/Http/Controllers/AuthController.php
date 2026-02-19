@@ -38,7 +38,7 @@ class AuthController extends Controller
             $role = Auth::user()->role;
             if ($role === 'admin') {
                 return view('admin.index');
-            } elseif ($role === 'formateur') {
+            } elseif ($role === 'teacher') {
                 return redirect()->route('formateur.dashboard');
             } else {
                 return redirect()->route('index'); // etudiant

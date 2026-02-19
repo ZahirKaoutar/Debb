@@ -11,11 +11,15 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('apprenant_brief', function (Blueprint $table) {
-        $table->id();
-        $table->foreignId('apprenant_id')->constrained('users')->cascadeOnDelete();
-        $table->foreignId('brief_id')->constrained()->cascadeOnDelete();
-        $table->timestamps();
+        Schema::table('classes', function (Blueprint $table) {
+
+
+
+    $table->foreignId('teacher_id')
+          ->nullable()
+          ->constrained('users')
+          ->nullOnDelete();
+
 });
 
     }
@@ -25,6 +29,8 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('apprenant_brief');
+        Schema::table('classes', function (Blueprint $table) {
+            //
+        });
     }
 };

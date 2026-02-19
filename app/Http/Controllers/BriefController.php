@@ -3,7 +3,10 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
-
+use App\Models\Sprint;
+use App\Models\Classe;
+use App\Models\Brief;
+use App\Models\Competence;
 class BriefController extends Controller
 {
     /**
@@ -11,8 +14,9 @@ class BriefController extends Controller
      */
     public function index()
     {
-        $briefs=Brief::all();
-        return view('formateur.Brief.affichage',compact('briefs'));
+
+        $briefs=Brief::with('sprint')->get();
+        return view('formateur.Brief.index',compact('briefs'));
     }
 
     /**
@@ -20,48 +24,49 @@ class BriefController extends Controller
      */
     public function create()
     {
-        return view('formateur.Brief.create');
+        $sprints=Sprint::all();
+        $classes=classe::all();
+        $competences=competence::all();
+        return view('formateur.Brief.create',compact(['sprints','classes','competences']));
     }
 
     /**
      * Store a newly created resource in storage.
      */
-    public function store(Request $request)
+   public function store(Request $request)
 {
-    // Créer le brief
+    // Créer le brief directement avec la classe_id
     $brief = Brief::create([
         'title' => $request->title,
         'description' => $request->description,
         'duration' => $request->duration,
-        'type' => $request->type, // individuel / collectif
+        'type' => strtolower(trim($request->type)), // individuel / collectif
         'sprint_id' => $request->sprint_id,
-        'teacher_id' => auth()->id(),
+        'teacher_id' => 2,
+        'classe_id' => $request->classe_id, // nouvelle colonne
     ]);
 
-    // Récupérer la classe choisie par le teacher
-    $classe = Classe::find($request->classe_id);
-
-    // Associer tous les apprenants de la classe au brief
-    if ($classe) {
-        $apprenants_ids = $classe->apprenants->pluck('id')->toArray();
-        $brief->apprenants()->sync($apprenants_ids);
+    // Si des compétences sont choisies
+    if ($request->competences) {
+        $brief->competences()->sync($request->competences);
     }
 
-    return redirect()->back()->with('success','Brief créé et assigné à tous les apprenants de la classe !');
+    return redirect()->back()->with('success','Brief créé et associé à la classe !');
 }
 
 
     /**
      * Display the specified resource.
      */
-    public function show(string $id)
-    {
-        $lettre= $request->input('lettre');
-        $BriefSearch=Brief::when($lettre,function($lettre,$query){
-            $query->where($letter,'LIKE',$letter,'%')->get();
-        });
-        return view('formateur.Brief.show', compact('briefs', 'letter'));
-    }
+
+public function show($id)
+{
+
+$brief=Brief::with(['competences','classe','sprint','evaluation'])->findOrFail($id);
+    return view('formateur.Brief.show', compact('brief'));
+}
+
+
 
     /**
      * Show the form for editing the specified resource.
@@ -80,23 +85,21 @@ class BriefController extends Controller
 {
     $brief = Brief::findOrFail($id);
 
-    // mettre à jour les infos du brief
     $brief->update([
         'title' => $request->title,
         'description' => $request->description,
         'duration' => $request->duration,
-        'type' => $request->type,
+        'type' => strtolower(trim($request->type)), // individuel / collectif
         'sprint_id' => $request->sprint_id,
+        'teacher_id' => 2,
+        'classe_id' => $request->classes_id, // nouvelle colonne
     ]);
-
-    // récupérer la classe sélectionnée
-    $classe = Classe::find($request->classe_id);
-
-    // resynchroniser les apprenants de la classe
-    if ($classe) {
-        $apprenants_ids = $classe->apprenants->pluck('id')->toArray();
-        $brief->apprenants()->sync($apprenants_ids);
+      if ($request->competences) {
+        $brief->competences()->sync($request->competences);
     }
+
+
+
 
     return redirect()->route('briefs.index')
                      ->with('success','Brief mis à jour avec succès');
@@ -118,5 +121,14 @@ class BriefController extends Controller
     return redirect()->route('briefs.index')
                      ->with('success','Brief supprimé avec succès');
 }
+public function byBrief($brief_id)
+{
+    $livrables = Livrable::with('user','brief')
+        ->where('brief_id',$brief_id)
+        ->get();
+
+    return view('formateur.livrables.index', compact('livrables'));
+}
+
 
 }

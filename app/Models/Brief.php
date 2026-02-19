@@ -3,10 +3,19 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 
 class Brief extends Model
 {
     use HasFactory;
+    protected $fillable = [
+        'title',
+        'description',
+        'duration',
+        'type',
+        'teacher_id',
+        'sprint_id'
+    ];
 
     // Brief → Sprint
     public function sprint()
@@ -21,11 +30,7 @@ class Brief extends Model
     }
 
     // Brief ↔ Apprenants (pivot)
-    public function apprenants()
-    {
-        return $this->belongsToMany(User::class,'apprenant_brief','brief_id','apprenant_id')
-                    ->withTimestamps();
-    }
+
 
     // Brief ↔ Compétences (pivot)
     public function competences()
@@ -34,14 +39,17 @@ class Brief extends Model
     }
 
     // Brief → Evaluations
-    public function evaluations()
+    public function evaluation()
     {
-        return $this->hasMany(Evaluation::class);
+        return $this->hasOne(Evaluation::class);
     }
 
     // Brief → Livrables
     public function livrables()
     {
         return $this->hasMany(Livrable::class);
+    }
+    public function classe() {
+        return $this->belongsTo(Classe::class);
     }
 }

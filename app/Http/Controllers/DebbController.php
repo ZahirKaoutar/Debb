@@ -3,80 +3,137 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
+use App\Models\Evaluation;
+use App\Models\Brief;
+use App\Models\User;
+use App\Models\Competence;
+use App\Models\EvaluationCompetence;
+
 
 class DebbController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
+
     public function index()
     {
-        $evaluations = Evaluation::with('competences')
-                ->where('apprenant_id', $apprenant->id)
-                ->orderBy('created_at', 'desc')
-                ->get();
-            return view ('formateur.Debb.affiche',compact('evaluations'));
+        $evaluations = Evaluation::with(['competences','brief','apprenant'])
+            ->orderBy('created_at','desc')
+            ->get();
+
+        return view('formateur.Debb.affiche',compact('evaluations'));
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
-    public function create()
-    {
-        return view('formateur.Debb.create');
-    }
 
-    /**
-     * Store a newly created resource in storage.
-     */
-   public function store(Request $request)
+   public function create($briefId = null)
 {
+    $briefs = Brief::all();
+    $apprenants = User::where('role', 'apprenant')->get();
+    $competences = [];
 
-    $evaluation = Evaluation::create([
-        'brief_id' => $request->brief_id,
-        'apprenant_id' => $request->apprenant_id,
-        'teacher_id' => auth()->id(),
-        'comment' => $request->comment,
-    ]);
-
-    // associer chaque compétence avec son niveau
-    foreach($request->competences as $competence_id => $niveau) {
-        $evaluation->competences()->attach($competence_id, ['niveau' => $niveau]);
+    if ($briefId) {
+        $competences = Brief::find($briefId)?->competences ?? [];
     }
 
-    return redirect()->back()->with('success', 'Débriefing enregistré avec succès !');
+    return view('formateur.Debb.create', compact('briefs', 'apprenants', 'competences', 'briefId'));
 }
 
 
-    /**
-     * Display the specified resource.
-     */
+    public function store(Request $request)
+    {
+        $evaluation = Evaluation::create([
+            'brief_id' => $request->brief_id,
+            'apprenant_id' => $request->apprenant_id,
+            'teacher_id' => 2,
+            'comment' => $request->comment,
+        ]);
+
+
+        if ($request->has('competences') && is_array($request->competences)) {
+    foreach ($request->competences as $competence_id => $niveau) {
+        EvaluationCompetence::create([
+            'evaluation_id' => $evaluation->id,
+            'competence_id' => $competence_id,
+
+            'niveau' => $niveau
+        ]);
+    }
+}
+
+
+
+
+
+
+        return redirect()->route('debb.index')
+            ->with('success','Débriefing enregistré avec succès');
+    }
+
+
     public function show(string $id)
     {
+         $evaluation = Evaluation::with([
+        'brief',
+        'apprenant',
+        'teacher',
+        'competences.competence' 
+    ])->findOrFail($id);
 
+        return view('formateur.Debb.show',compact('evaluation'));
     }
 
-    /**
-     * Show the form for editing the specified resource.
-     */
+
     public function edit(string $id)
     {
-        //
+        $evaluation = Evaluation::with('competences')->findOrFail($id);
+        $briefs = Brief::all();
+        $apprenants = User::where('role','apprenant')->get();
+
+        $competences = Competence::all();
+
+
+
+        return view('formateur.Debb.edit',compact('evaluation','briefs','apprenants','competences'));
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
+
     public function update(Request $request, string $id)
     {
-        //
+        $evaluation = Evaluation::findOrFail($id);
+
+        $evaluation->update([
+            'brief_id' => $request->brief_id,
+            'apprenant_id' => $request->apprenant_id,
+            'comment' => $request->comment,
+        ]);
+
+
+     EvaluationCompetence::where('evaluation_id', $evaluation->id)->delete();
+
+
+        if ($request->has('competences') && is_array($request->competences)) {
+    foreach ($request->competences as $competence_id => $niveau) {
+        EvaluationCompetence::create([
+            'evaluation_id' => $evaluation->id,
+            'competence_id' => $competence_id,
+
+            'niveau' => $niveau
+        ]);}}
+
+        return redirect()->route('debb.index')
+            ->with('success','Débriefing mis à jour');
     }
 
-    /**
-     * Remove the specified resource from storage.
-     */
+
     public function destroy(string $id)
     {
-        //
+        $evaluation = Evaluation::findOrFail($id);
+
+
+            EvaluationCompetence::where('evaluation_id', $evaluation->id)->delete();
+
+
+        $evaluation->delete();
+
+        return redirect()->route('debb.index')
+            ->with('success','Débriefing supprimé');
     }
 }

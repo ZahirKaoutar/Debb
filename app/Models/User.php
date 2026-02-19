@@ -21,6 +21,7 @@ class User extends Authenticatable
         'name',
         'email',
         'password',
+        'classes_id'
     ];
 
     /**
@@ -48,7 +49,7 @@ class User extends Authenticatable
 
     public function classe()
     {
-        return $this->belongsTo(Classe::class);
+        return $this->belongsTo(Classe::class,'classes_id');
     }
 
     public function briefs()

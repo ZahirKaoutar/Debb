@@ -14,10 +14,11 @@ return new class extends Migration
         Schema::create('evaluations', function (Blueprint $table) {
             $table->id();
             $table->foreignId('brief_id')->constrained()->cascadeOnDelete();
-            $table->foreignId('apprenant_id')->constrained('users')->cascadeOnDelete();
-            $table->foreignId('teacher_id')->constrained('users')->cascadeOnDelete();
-            $table->text('comment')->nullable();
-            $table->timestamps();
+$table->foreignId('apprenant_id')->constrained('users')->cascadeOnDelete();
+$table->foreignId('teacher_id')->constrained('users')->cascadeOnDelete();
+$table->text('comment')->nullable();
+$table->timestamps();
+
 });
 
     }
